@@ -1,3 +1,5 @@
+
+
 # OxCaml: *safe control over program behavior* <img style="position: absolute; top:0.5em;left:0.5em;rotate:-15deg;" src="./assets/oxcaml-normal.svg" width="150" height="150" />
 
 ## ICFP’25 Tutorial
@@ -27,22 +29,29 @@ Will Crichton, Shriram Krishnamurthi, Patrick Ferris, Max Slater, Megan Del Vecc
 
 # Example 1: Safe Stack Allocation
 
-```ocaml
+<x-ocaml>
 let gensym =
   let count = ref 0 in
   fun () ->
     count := !count + 1;
     "gsym_" ^ (Int.to_string !count) 
-```
+</x-ocaml>
+
+{speaker-note}
+The code snippets don't _have_ to be complete, but if you've got merlin enabled it's
+better if they are.`
 
 {pause}
 
-```ocaml
+<x-ocaml>
 let perf_critical () = 
   let symbols = [| gensym (); gensym () |] in
-  ...
-```
+  (* ... *)
+  ()
+</x-ocaml>
 
+{speaker-note}
+I've disabled the unused variable warning in both merlin and the toplevel.
 {pause}
 
 {.question .horizontal}
@@ -83,18 +92,23 @@ What does the compiler need to know/do to avoid these heap allocations?
 
 {pause}
 
-```ocaml
+<x-ocaml id="perf_critical">
 let perf_critical () = 
   let symbols = [| gensym (); gensym () |] in
-  ...
-```
+  ()
+</x-ocaml>
 
-{pause}
+{speaker-note}
+I'm not sure what's the best thing here - the presenter could be editing the code live to add the `local` annotation, or
+we could programatically update the contents of the widget. I've added a slip-script to update it automatically here just
+to show how it can be done
 
-```ocaml
-let perf_critical () = 
-  let symbols @ local = [| gensym (); gensym () |] in
-  ...
+{pause exec}
+```slip-script
+xOcaml.setSource("perf_critical", "let perf_critical () = \n  let symbols @ local = [| gensym (); gensym () |] in\n  ()");
+xOcaml.run("perf_critical");
+slip.onUndo(() => xOcaml.setSource("perf_critical", "let perf_critical () = \n  let symbols = [| gensym (); gensym () |] in\n  ()"))
+
 ```
 
 {pause}
@@ -113,11 +127,11 @@ A value `@ local` *could be locally allocated*
 
 ## OxCaml Local Allocation
 
-```ocaml
+<x-ocaml>
 let perf_critical () = 
   let symbols @ local = [| gensym (); gensym () |] in
-  ...
-```
+  ()
+</x-ocaml>
 
 We assert that `symbols` is local and doesn’t escape the current region
 
@@ -131,11 +145,11 @@ OxCaml provides new keywords for allocation: `stack_` and `exclave_`
 
 ### Using `stack_`
 
-```ocaml
+<x-ocaml>
 let perf_critical () = 
   let symbols @ local = stack_ [| gensym (); gensym () |] in
-  ...
-```
+  ()
+</x-ocaml>
 
 {pause}
 
@@ -192,15 +206,17 @@ slip.setClass(el, "wrong", true)
 
 {pause}
 
-```ocaml
+<x-ocaml filename="m.mli" run-on="never">
 val gensym : unit -> string
-```
+</x-ocaml>
 
-{pause}
+{speaker-note}
+Mli code snippets have to be marked as sucb by explicitly setting their filenames. You also need to prevent the `run` button
+from appearing by setting the `run-on` parameter to `"never"`
 
-```ocaml
+<x-ocaml filename="m2.mli" run-on="never">
 val gensym : unit -> string @ global
-```
+</x-ocaml>
 
 {pause}
 
@@ -213,52 +229,24 @@ Local allocation requires cooperation from *all callees!*
 We may want to use a helper function to create the array
 
 {#stack-not-allocation-site}
-```ocaml
+<x-ocaml id="perf_critical_2" run-on="click">
 let gensym_2 () = 
   [| gensym (); gensym () |]
-
 let perf_critical () = 
-  let symbols @ local = stack_ (gensym_2 ()) in
-  ...
-```
+  let _symbols @ local = stack_ (gensym_2 ()) in
+  ()
+</x-ocaml>
 
 {pause exec}
 ```slip-script
 let el = document.querySelector("#stack-not-allocation-site")
 slip.setClass(el, "does-not-compile", true)
-```
-
-```
-   |   let symbols @ local = stack_ (gensym_2 ()) in
-                                    ^^^^^^^^^^^^^
-Error: This expression is not an allocation site.
-```
-
-{pause}
-
-{#stack-allocation-escapes}
-```ocaml
-let gensym_2 () = 
-  stack_ [| gensym (); gensym () |]
-
-let perf_critical () = 
-  let symbols @ local = gensym_2 () in
-  ...
-```
-
-{pause exec}
-```slip-script
-let el = document.querySelector("#stack-allocation-escapes")
-slip.setClass(el, "does-not-compile", true)
+xOcaml.run("perf_critical_2")
+slip.onUndo(() => xOcaml.clear_messages("perf_critical_2"))
 ```
 
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1em; position: relative;">
 
-```
-   |   stack_ [| gensym (); gensym () |]
-       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-Error: This value escapes its region.
-```
 
 {pause}
 > <img style="position: absolute; top: -0.25em; right: -0.25em; z-index:100;" src="./assets/ferris.svg" width="100px" height="100px">
@@ -885,3 +873,11 @@ let perf_critical () =
 ```
 
 </div>
+
+<script async
+  src="./x-ocaml.js"
+  src-worker="https://jon.ludl.am/experiments/oxcaml-tutorial/x-ocaml.worker.js"
+  crossorigin="anonymous"
+  x-ocamlformat="disable"
+  warnings="-26-27"
+></script> 

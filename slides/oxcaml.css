@@ -373,3 +373,7 @@ h1:not(#slipshow-toc h1) {
 .corollary[title]:before {
   content: "Rule: " attr(title) "";
 }
+
+x-ocaml {
+  font-size: 20px; /* or whatever size you want */
+}
